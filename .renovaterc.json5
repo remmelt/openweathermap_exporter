@@ -1,5 +1,5 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["local>haraldkoch/renovate-config"],
+  extends: ["local>haraldkoch/.github:renovate-config"],
   postUpdateOptions: ["gomodTidy", "gomodUpdateImportPaths"],
 }

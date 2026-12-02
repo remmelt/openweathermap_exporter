@@ -9,21 +9,18 @@ ARG TARGETARCH
 ARG VERSION=dev
 ARG REVISION=dev
 
-# upx (build stage only) compresses the final binary to shrink the image.
-RUN apk add --no-cache upx
-
 WORKDIR /workspace
 COPY go.mod go.sum ./
 RUN go mod download
 
+# Only the runtime binary is built and shipped; cmd/schema is a dev/CI-only
+# generator (see cmd/schema/main.go), so keep it out of the build context.
 COPY cmd/openweathermap-exporter/ cmd/openweathermap-exporter/
 
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
     go build -trimpath \
     -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${REVISION}" \
     -o openweathermap-exporter ./cmd/openweathermap-exporter
-
-RUN upx --best --lzma openweathermap-exporter
 
 # ---- Runtime --------------------------------------------------------------
 # distroless/static:nonroot — the fleet-standard runtime base for our static
