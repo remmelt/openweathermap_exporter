@@ -50,7 +50,7 @@ func loadMetrics(ctx context.Context, location string) <-chan error {
 
 				temp.WithLabelValues(location).Set(w.Main.Temp)
 
-				dewpoint.WithLabelValues(location).Set(w.Main.Temp - (float64(100 - w.Main.Humidity)/5.0))
+				dewpoint.WithLabelValues(location).Set(w.Main.Temp - (float64(100-w.Main.Humidity) / 5.0))
 
 				feelslike.WithLabelValues(location).Set(w.Main.FeelsLike)
 
@@ -69,73 +69,72 @@ func loadMetrics(ctx context.Context, location string) <-chan error {
 	return errC
 }
 
+const (
+	namespace     = "openweathermap"
+	locationLabel = "location"
+)
+
 var (
 	cfg = Config{
 		pollingInterval: 30 * time.Second,
 		requestTimeout:  10 * time.Second,
 	}
 	temp = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "temperature_celsius",
 		Help:      "Temperature in °C",
-	}, []string{"location"})
+	}, []string{locationLabel})
 
 	feelslike = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "feelslike_temperature_celsius",
 		Help:      "Apparent Temperature in °C",
-	}, []string{"location"})
+	}, []string{locationLabel})
 
 	pressure = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "pressure_hpa",
 		Help:      "Atmospheric pressure in hPa",
-	}, []string{"location"})
+	}, []string{locationLabel})
 
 	humidity = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "humidity_percent",
 		Help:      "Humidity in Percent",
-	}, []string{"location"})
+	}, []string{locationLabel})
 
 	dewpoint = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "dewpoint_temperature_celsius",
 		Help:      "Dew Point Temperature in °C",
-	}, []string{"location"})
-       
+	}, []string{locationLabel})
+
 	wind = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "wind_mps",
 		Help:      "Wind speed in m/s",
-	}, []string{"location"})
+	}, []string{locationLabel})
 
 	clouds = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "cloudiness_percent",
 		Help:      "Cloudiness in Percent",
-	}, []string{"location"})
+	}, []string{locationLabel})
 
 	rain = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Namespace: "openweathermap",
+		Namespace: namespace,
 		Name:      "rain",
 		Help:      "Rain contents 3h",
-	}, []string{"location"})
+	}, []string{locationLabel})
 )
 
 func main() {
-	env.Parse(&cfg)
+	if err := env.Parse(&cfg); err != nil {
+		log.Fatalf("parsing environment: %v", err)
+	}
 	if cfg.APIKey == "" {
 		log.Fatal("Please provide openWeatherMap API key by setting env var OWM_API_KEY")
 	}
-	prometheus.Register(temp)
-	prometheus.Register(feelslike)
-	prometheus.Register(pressure)
-	prometheus.Register(humidity)
-	prometheus.Register(dewpoint)
-	prometheus.Register(wind)
-	prometheus.Register(clouds)
-	prometheus.Register(rain)
 
 	errC := loadMetrics(context.TODO(), cfg.Location)
 	go func() {
@@ -146,5 +145,5 @@ func main() {
 
 	log.Printf("Starting openWeatherMap exporter on port %d", cfg.ServerPort)
 	http.Handle("/metrics", promhttp.Handler())
-	http.ListenAndServe(fmt.Sprintf(":%d", cfg.ServerPort), nil)
+	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.ServerPort), nil))
 }
